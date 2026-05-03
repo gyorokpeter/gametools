@@ -2,7 +2,7 @@
 .imm.reloadGems[];
 
 .imm.resoStars:1 2 5!(1 1;1 2 2;2 2 2 5 5);
-.imm.resoRanks:1 2 5!(4 8;4 6 8;4 5 6 7 8);
+.imm.resoRanks:1 2 5!("{{DiLegGemAwSlotRankReq",/:/:string[1 2 5],/:'string 1+til each 2 3 5),\:\:"}}";   //(3 7;3 5 7;3 4 5 6 7);
 
 {
     t:select from .imm.gems where 0<count each reso;
@@ -47,11 +47,11 @@
     if[count details`reso;
         resoUp,:"'''",details[`name],"''' requires the following Legendary Gems to activate Resonance set bonuses after [[Awakening]]:\n";
         resoDetails:.imm.gems([]id:details`reso);
-        resoDetails2:update resoRank:string .imm.resoRanks[details`star] from resoDetails;
+        resoDetails2:update resoRank:.imm.resoRanks[details`star] from resoDetails;
         if[not details`orderKnown;
             t:update tmp:count[i]#enlist .imm.resoStars[details`star] from resoDetails2;
             t:update tmp:.imm.resoRanks[details`star]where each star=tmp from t;
-            resoDetails2:delete tmp from update resoRank:.imm.or each string tmp from t;
+            resoDetails2:delete tmp from update resoRank:.imm.or each tmp from t;
         ];
         resoUp,:raze exec ("*[[",/:.imm.gemLink'[name;titleSuffix],'"]] (",/:string[star],'"-star, unlocks at Rank ",/:resoRank,\:")\n") from resoDetails2;
         sb:.imm.resoSetBonus[details`star`setBonus;`text];
@@ -61,9 +61,9 @@
     resoReqs:select from .imm.gems where gem in/:reso;
     if[count resoReqs;
         resoDown,:"The following Legendary Gems require '''",details[`name],"''' to activate Resonance set bonuses after Awakening:\n";
-        resoReqs2:update resoRankSort:?[orderKnown;.imm.resoRanks[star]@'reso?\:gem;0W] from resoReqs;
-        resoReqs2:update resoRankKnown:string[.imm.resoRanks[star]@'reso?\:gem] from resoReqs2;
-        resoReqs2:update resoRankUnknown:.imm.or each string .imm.resoRanks[star]@'where each details[`star]=.imm.resoStars star from resoReqs2;
+        resoReqs2:update resoRankSort:?[orderKnown;.imm.resoRanks[star]@'reso?\:gem;count[orderKnown]#enlist"???"] from resoReqs;
+        resoReqs2:update resoRankKnown:.imm.resoRanks[star]@'reso?\:gem from resoReqs2;
+        resoReqs2:update resoRankUnknown:.imm.or each .imm.resoRanks[star]@'where each details[`star]=.imm.resoStars star from resoReqs2;
         resoReqs2:`star`resoRankSort xasc resoReqs2;
         resoDown,:raze exec ("*[[",/:.imm.gemLink'[name;titleSuffix],'"]] (",/:string[star],'"-star, at Rank ",/:?[orderKnown;resoRankKnown;resoRankUnknown],\:")\n") from resoReqs2;
     ];
