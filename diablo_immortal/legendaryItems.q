@@ -35,14 +35,14 @@ os:use`os;
     items:update skill:.imm.unalias{y first where{x=min x}first each x ss/:y except enlist""}'[essDescr;.imm.class2skills class]from items;
     `class xasc items};
 .imm.procLegendaryItemsSrc:()!();
-.imm.procLegendaryItemsSrc[2026.04.28]:{[src]
+.imm.procLegendaryItemsSrc[`blogTight]:{[src]
     //Wizard
     //Foo (main hand): Bar
     .imm.cls:7 cut src;
     clsname:.imm.cls[;0];
     ess:trim 1_/:.imm.cls;
     .imm.procLegendaryItemsSrcCommon[clsname;ess]};
-.imm.procLegendaryItemsSrc[2026.04.29]:{[src]
+.imm.procLegendaryItemsSrc[`blogLoose]:{[src]
     //Wizard
     //Foo (main hand)
     //    Bar
@@ -50,8 +50,16 @@ os:use`os;
     clsname:.imm.cls[;0];
     ess:" "sv/:/:2 cut/:trim 1_/:.imm.cls;
     .imm.procLegendaryItemsSrcCommon[clsname;ess]};
+.imm.procLegendaryItemsSrc[`forumLoose]:{[src]
+    //Wizard
+    //Foo (main hand)
+    //Bar
+    .imm.cls:13 cut src;
+    clsname:.imm.cls[;0];
+    ess:": "sv/:/:2 cut/:1_/:.imm.cls;
+    .imm.procLegendaryItemsSrcCommon[clsname;ess]};
 .imm.procLegendaryItems:{[ver]
-    //ver:2026.04.28
+    //ver:`blogLoose
     if[type[ver]<>neg type key .imm.procLegendaryItemsSrc;'"bad ver"];
     if[not ver in key .imm.procLegendaryItemsSrc;'"bad ver"];
     src:read0`$":",.imm.dataPath,"/leg_item_input.txt";
@@ -193,7 +201,56 @@ os:use`os;
     nyi;
     };
 
+.imm.wikiCreateItemPage:{[item;cont]
+    //from .imm.createItemPages
+    //item:titles 0
+    //cont:conts 0
+    .imm.mwLogin[];
+    cr:os.proc.start[("curl";"-sLi";"--location";"--cookie";.imm.cookieJar;"--user-agent";.imm.userAgent;"--keepalive-time";"60";
+        "--header";"Accept-Language: en-us";"--header";"Connection: keep-alive";"--compressed";.imm.wiki,"/wiki/",.h.hu[item],"?action=raw");([stdout:`str])];
+    if[0<>cr`status;{'x}"failed to get page"];
+    if[not cr[`stdout]like"*404 Not Found*";
+        -1"already exists: ",item;
+        :(::)]; //don't recreate existing page
+    -1"creating page for ",item;
+    run:1b;
+    delay:1000;
+    while[run;
+        run:0b;
+        cr2:os.proc.start[("curl";"-v";"--location";"--cookie";.imm.cookieJar;"--user-agent";.imm.userAgent;"--keepalive-time";"60";
+            "--header";"Accept-Language: en-us";"--header";"Connection: keep-alive";
+            "--compressed";"--form";"action=edit";
+            "--form";"format=json";"--form";"title=",item;"--form-string";"text=","\n"sv cont; //can't get utf-8 to work
+            "--form";"token=",.imm.token;"--request";"POST";.imm.wikiapi);([stdout:`str;stderr:`str])];
+        cr2k:.j.k cr2`stdout;
+        bad:0b;
+        if[not cr2k[`edit;`result]~"Success";
+            bad:1b;
+            if[`error in key cr2k;
+                if[cr2k[`error;`code]~"ratelimited";
+                    bad:0b;
+                    run:1b;
+                    -1"rate limited - waiting for ",string[delay]," ms";
+                    os.sleep delay;
+                    delay*:2;
+                ];
+            ];
+        ];
+        if[bad;{'x}"failed to edit page"];
+    ];
+    };
+
+.imm.createItemPages:{
+    src:read0`$":",.imm.dataPath,"/leg_item_output.txt";
+    pages:(where src like"*=PAGE: *")cut src;
+    titles:last each"PAGE: "vs/:first each("="vs/:pages[;0])except\:enlist"";
+    conts:1_/:pages;
+    r:.imm.wikiCreateItemPage'[titles;conts];
+    };
+
 /
-.imm.procLegendaryItems 2026.04.28
-.imm.procLegendaryItems 2026.04.29
+.imm.init[];
+.imm.procLegendaryItems`blogTight
+.imm.procLegendaryItems`blogLoose
+.imm.procLegendaryItems`forumLoose
 .imm.wikiRetireItem["Impact Event";"August 12, 2026"]
